@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = sys.argv[1]
 SCOPE = '/examen-civique-cr/'
 KEY = 'civicCROfficialFirst2026'
-PAYLOAD_SHA = '700399b41168e7718bfe9f6124c4fe313cd3dbf4d940243fb5a90af9e17d7c08'
+PAYLOAD_SHA = 'eca8a45eadade36eadec143a1c626d1eeaddb6a82f5df5a4839253d0ff1c1678'
 QUOTAS = {'V.symboles':3,'V.laicite':2,'V.situation':6,'I.democratie':3,'I.organisation':2,'I.europe':1,
           'D.droits':2,'D.devoirs':3,'D.situation':6,'H.histoire':3,'H.geographie':3,'H.patrimoine':2,
           'S.residence':1,'S.sante':1,'S.travail':1,'S.education':1}
@@ -145,7 +145,7 @@ def content_checks(pg, content):
     assert len(content['referenceFiches']) == 16
     raw = pg.locator('#payload').text_content()
     assert hashlib.sha256(raw.encode()).hexdigest() == PAYLOAD_SHA
-    good('Original v3 educational payload, 209 knowledge questions, 32 scenarios, 12 lessons, 16 syllabus references')
+    good('Release payload, 209 knowledge questions, 32 scenarios, 12 lessons, 16 syllabus references')
 
     # Test render, selection, result and source rendering for every question.
     # Seed through the same quiz entry point the bank buttons call. All interactions below use the DOM.
@@ -166,15 +166,20 @@ def content_checks(pg, content):
         choices[(right+1)%4].click();
         if(!box.querySelector('.feedback.bad')) throw Error(q.id+' wrong');
         box.querySelectorAll('.opt')[right].click();
-        if(box.querySelector('.feedback.bad') || !box.querySelector('.feedback')?.textContent.includes(q.ex)) throw Error(q.id+' right');
-        const ref=q.specificRef || C.referenceFiches[q.evidenceRef];
-        if(!box.querySelector('.evidence a') || !ref || !box.querySelector('.evidence')?.textContent.includes(q.quote || ref.summary)) throw Error(q.id+' evidence');
+        if(box.querySelector('.feedback.bad') || !box.querySelector('.feedback')?.textContent.includes(q.o[q.a])) throw Error(q.id+' right');
+        if(q.kind==='K' && !source.querySelector('a').href.endsWith(q.sourceFragment)) throw Error(q.id+' official stem');
+        const ref=q.correctionSource;
+        const evidence=box.querySelector('.evidence');
+        if(!evidence || (ref
+          ? evidence.querySelector('a')?.getAttribute('href')!==ref.url || !evidence.textContent.includes(ref.note || ref.label)
+          : q.id!=='K164' || !evidence.textContent.includes('à confirmer'))) throw Error(q.id+' evidence');
         for(const a of box.querySelectorAll('.sourcebox a,.evidence a')) {
           if(new URL(a.href).protocol!=='https:') throw Error(q.id+' URL'); refs.add(a.href);
         }
         box.querySelector('.qfooter .primary').click();
         const bill=document.querySelector('#resultbox');
-        if(bill.querySelector('h1').textContent!=='1/1' || !bill.querySelector('.review .sourcebox a') || !bill.querySelector('.review .evidence a')) throw Error(q.id+' review');
+        if(bill.querySelector('h1').textContent!=='1/1' || !bill.querySelector('.review .sourcebox a') ||
+            bill.querySelector('.review .evidence').innerHTML!==evidence.innerHTML) throw Error(q.id+' review');
         tested++;
       }
       return {tested, anchoredDestinations:refs.size};

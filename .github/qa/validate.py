@@ -541,6 +541,48 @@ def two_tabs(browser, url):
     good('Two open tabs observe each other’s edits; closing an idle tab preserves newer progress')
 
 
+def official_parcours_checks(browser, url):
+    ctx = browser.new_context(viewport={'width':375,'height':812}, is_mobile=True, has_touch=True)
+    try:
+        pg = ctx.new_page()
+        setup(pg, url)
+        nav(pg, 'practice')
+        pg.get_by_role('button', name='Parcourir les 209 questions').click()
+        box = pg.locator('#quizbox')
+        box.get_by_role('button', name='Suivante').click()
+        box.locator('.opt').first.click()
+        assert box.locator('.feedback').is_visible()
+        snapshot = state(pg)['active']
+        assert snapshot['parcours'] and snapshot['index'] == 1 and len(snapshot['answers']) == 1
+        assert len({item['id'] for item in snapshot['items']}) == 209
+        assert pg.evaluate("cleanBackup(backupCode()).active.index") == 1
+        pg.reload()
+        ready(pg)
+        assert state(pg)['active'] == snapshot and box.locator('.feedback').is_visible()
+        assert pg.evaluate("""() => {
+          const box = document.querySelector('#quizbox');
+          const seen = [quiz.items[0].id];
+          for (let i = 1; i < 209; i++) {
+            const question = quiz.items[quiz.index];
+            if (quiz.index !== i || question.kind !== 'K' ||
+                box.querySelector('.question').textContent !== question.p) return false;
+            seen.push(question.id);
+            if (i < 208) box.querySelector('.qfooter .primary').click();
+          }
+          return new Set(seen).size === 209 &&
+            new Set(quiz.items.map(q => q.t)).size === 5;
+        }""")
+        box.get_by_role('button', name='Terminer et corriger').click()
+        assert pg.locator('#resultbox .review').count() == 209
+        pg.reload()
+        ready(pg)
+        assert state(pg)['history'][0]['total'] == 209
+        assert len(state(pg)['history'][0]['review']) == 209
+    finally:
+        ctx.close()
+    good('Complete official parcours: 209 distinct questions, five themes, feedback, resume and saved results')
+
+
 def revision_checks(browser, url):
     ctx = browser.new_context(viewport={'width':375,'height':812}, is_mobile=True, has_touch=True)
     pg = ctx.new_page()
@@ -735,6 +777,7 @@ def main():
             layout(browser,url)
             fallback_checks(browser,url)
             two_tabs(browser,url)
+            official_parcours_checks(browser,url)
             revision_checks(browser,url)
             upgrade_from_v3(browser,folder,url,disconnect)
             browser.close()

@@ -724,6 +724,7 @@ def upgrade_from_v3(browser, folder, url, disconnect):
         old_tab = pg
         pg = ctx.new_page()
         pg.on('pageerror', lambda error: errors.append(str(error)))
+        pg.on('dialog', lambda dialog: dialog.accept())
         pg.goto(url+'actualiser.html')
         pg.get_by_role('button', name='Actualiser et ouvrir l’application').click()
         pg.wait_for_url(url, timeout=25000)

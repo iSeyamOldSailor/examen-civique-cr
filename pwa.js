@@ -1,7 +1,15 @@
 'use strict';
 
-function offlineStatus(text) {
-  document.querySelectorAll('[data-offline-status]').forEach(el => { el.textContent = text; });
+function offlineStatus(text, updateAvailable = false) {
+  document.querySelectorAll('[data-offline-status]').forEach(el => {
+    el.textContent = text;
+    if (updateAvailable) {
+      const link = document.createElement('a');
+      link.href = './actualiser.html';
+      link.textContent = 'Actualiser l’application';
+      el.append(' ', link);
+    }
+  });
 }
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -27,8 +35,8 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
           if (check !== lastCheck) return;
           if (!ready) { offlineStatus(unavailable); return; }
           offlineStatus(registration.waiting
-            ? 'Prêt hors connexion. Une mise à jour sera appliquée à la prochaine ouverture après fermeture des onglets.'
-            : 'Prêt hors connexion.');
+            ? 'Prêt hors connexion. Une mise à jour est disponible.'
+            : 'Prêt hors connexion.', Boolean(registration.waiting));
         }
         channel.port1.onmessage = event => finish(event.data === true);
         try { worker.postMessage('check-offline', [channel.port2]); }

@@ -721,17 +721,23 @@ def upgrade_from_v3(browser, folder, url, disconnect):
         pg.evaluate("async () => (await navigator.serviceWorker.ready).update().then(() => true)")
         poll(pg, "async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)", timeout=25000)
         assert state(pg) == original and pg.locator('#revision').count() == 0
-        observer = ctx.new_page()
-        observer.goto(url+'../qa-observer.html')
-        pg.close()
-        poll(observer, """async () => {
+        old_tab = pg
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda error: errors.append(str(error)))
+        pg.goto(url+'actualiser.html')
+        pg.get_by_role('button', name='Actualiser et ouvrir l’application').click()
+        pg.wait_for_url(url, timeout=25000)
+        ready(pg); warm(pg)
+        assert old_tab.locator('#revision').count() == 0
+        poll(pg, """async () => {
           const r=await navigator.serviceWorker.getRegistration('/examen-civique-cr/');
           const names=(await caches.keys()).filter(n=>n.startsWith('examen-civique-cr:'));
           return r?.active?.state === 'activated' && !r.waiting && !r.installing && names.length===1 && names[0].endsWith(EXPECTED_RELEASE);
         }""".replace('EXPECTED_RELEASE', json.dumps(RELEASE)), timeout=25000)
-        pg = ctx.new_page()
-        setup(pg,url); warm(pg)
         assert state(pg) == original and pg.locator('#quizbox .question').is_visible()
+        nav(pg, 'bank')
+        assert pg.get_by_role('button', name='Parcourir les 209 questions').is_visible()
+        old_tab.close()
         with disconnect(ctx):
             nav(pg,'revision')
             assert pg.locator('#resumeRevision button').first.is_visible() and state(pg) == original
@@ -747,7 +753,7 @@ def upgrade_from_v3(browser, folder, url, disconnect):
             assert state(pg) == new_state and pg.locator('#quizbox .feedback .evidence').is_visible()
             nav(pg,'revision')
             assert pg.locator('#revision-tips details').count() == 8
-        good('Upgrade from the actual published v3 with a live 40-question exam, original selection, lesson, missed item and history intact, followed by offline revision, PDF and restart')
+        good('Explicit refresh with an old app tab open, the 209-question button visible and existing progress preserved online and offline')
     finally:
         ctx.close()
         for name in current:

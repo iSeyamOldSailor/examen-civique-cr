@@ -1,7 +1,7 @@
 'use strict';
 
 // Change the release for every app-shell update. Progress uses a separate database.
-const RELEASE = '2026-11-28.2';
+const RELEASE = '2026-11-28.3';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'examen-civique-cr:' + ROOT.pathname + ':';
 const CACHE = PREFIX + RELEASE;
@@ -91,6 +91,11 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
+  if (event.data === 'activate-update' &&
+      event.source?.url === new URL('actualiser.html', ROOT).href) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   if (event.data !== 'check-offline' || !event.ports.length) return;
   event.waitUntil(readyToUse().then(ready => event.ports[0].postMessage(ready)));
 });

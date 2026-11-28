@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Actualiser Examen civique CR</title>
+  <style>
+    body { margin: 0; padding: 2rem 1rem; background: #edf4f3; color: #19343c; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 30rem; margin: auto; padding: 1.5rem; border-radius: 1rem; background: #fff; }
+    h1 { margin-top: 0; font-size: 1.65rem; }
+    button { background: #176451; color: #fff; border: 0; border-radius: .5rem; padding: .65rem 1rem; font: inherit; font-weight: 650; }
+    button:disabled { opacity: .65; }
+    a { color: #135949; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Actualiser Examen civique CR</h1>
+    <p>Chargez la dernière version. Votre progression reste enregistrée sur cet appareil.</p>
+    <button id="update" type="button">Actualiser et ouvrir l’application</button>
+    <p id="status" role="status"></p>
+    <a href="./">Retour à l’application</a>
+  </main>
+  <script>
+    'use strict';
+    const updateButton = document.getElementById('update');
+    const statusText = document.getElementById('status');
+
+    function waitForWorker(worker, states) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => finish(new Error('Délai dépassé')), 18000);
+        function finish(error) {
+          clearTimeout(timer);
+          worker.removeEventListener('statechange', check);
+          if (error) reject(error);
+          else resolve();
+        }
+        function check() {
+          if (states.includes(worker.state)) finish();
+          else if (worker.state === 'redundant') finish(new Error('Installation interrompue'));
+        }
+        worker.addEventListener('statechange', check);
+        check();
+      });
+    }
+
+    updateButton.addEventListener('click', async () => {
+      updateButton.disabled = true;
+      statusText.textContent = 'Vérification de la version…';
+      try {
+        if ('serviceWorker' in navigator) {
+          const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+          await registration.update();
+          const worker = registration.installing || registration.waiting || registration.active;
+          if (!worker) throw new Error('Version indisponible');
+          await waitForWorker(worker, ['installed', 'activating', 'activated']);
+          if (worker.state === 'installed') worker.postMessage('activate-update');
+          await waitForWorker(worker, ['activated']);
+        }
+        location.replace('./');
+      } catch {
+        statusText.textContent = 'La mise à jour n’a pas abouti. Vérifiez votre connexion, puis réessayez.';
+        updateButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

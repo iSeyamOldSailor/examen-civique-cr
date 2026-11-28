@@ -47,7 +47,8 @@ function revisionEvidenceHtml(q) {
   }).join('');
   return `<div class="evidence"><div class="evidence-title">Point du programme · ${esc(q.repereProgramme.intitule)}</div>
     <p>${esc(q.specificRef.summary)}</p><p><strong>À retenir</strong> · ${esc(q.piege)}</p>
-    <div class="evidence-links">${revisionLink(q.repereProgramme.url, 'Fiche du programme')}<br>${revisionSources(q.preuves)}</div>
+    <div class="evidence-links"><strong>Sources de la correction</strong><br>${revisionSources(q.preuves)}</div>
+    <p class="tiny muted">${revisionLink(q.repereProgramme.url, 'Repère dans le programme')}</p>
     ${notes ? `<details class="revision-notes"><summary>Origine de l’exercice</summary>${notes}</details>` : ''}</div>`;
 }
 

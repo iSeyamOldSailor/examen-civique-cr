@@ -21,6 +21,7 @@ ENGINE = sys.argv[1]
 SCOPE = '/examen-civique-cr/'
 KEY = 'civicCROfficialFirst2026'
 PAYLOAD_SHA = 'eca8a45eadade36eadec143a1c626d1eeaddb6a82f5df5a4839253d0ff1c1678'
+RELEASE = re.search(r"^const RELEASE = '([^']+)';", (ROOT/'sw.js').read_text(), re.M)[1]
 QUOTAS = {'V.symboles':3,'V.laicite':2,'V.situation':6,'I.democratie':3,'I.organisation':2,'I.europe':1,
           'D.droits':2,'D.devoirs':3,'D.situation':6,'H.histoire':3,'H.geographie':3,'H.patrimoine':2,
           'S.residence':1,'S.sante':1,'S.travail':1,'S.education':1}
@@ -684,8 +685,8 @@ def upgrade_from_v3(browser, folder, url, disconnect):
         poll(observer, """async () => {
           const r=await navigator.serviceWorker.getRegistration('/examen-civique-cr/');
           const names=(await caches.keys()).filter(n=>n.startsWith('examen-civique-cr:'));
-          return r?.active?.state === 'activated' && !r.waiting && !r.installing && names.length===1 && names[0].endsWith('2026-11-27.1');
-        }""", timeout=25000)
+          return r?.active?.state === 'activated' && !r.waiting && !r.installing && names.length===1 && names[0].endsWith(EXPECTED_RELEASE);
+        }""".replace('EXPECTED_RELEASE', json.dumps(RELEASE)), timeout=25000)
         pg = ctx.new_page()
         setup(pg,url); warm(pg)
         assert state(pg) == original and pg.locator('#quizbox .question').is_visible()

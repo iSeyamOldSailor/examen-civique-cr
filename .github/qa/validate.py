@@ -426,7 +426,7 @@ def persistence(browser_type, temp, folder, url, disconnect):
     legacy={'format':'civic-cr-progress','version':1,'progress':{'done':[1,2],'history':[{'date':'01/01/2020','label':'Ancien entraînement','full':False,'score':1,'total':2}],'missed':['K001']}}
     pg.locator('#importText').fill(json.dumps(legacy))
     btn(pg,'#saveview button[onclick^="restoreText"]')
-    assert state(pg)==legacy['progress']
+    assert state(pg)=={**legacy['progress'], 'bookmarks': []}
     pg.locator('#backupFile').set_input_files(str(disk))
     poll(pg, "document.querySelector('#resumeSave button') !== null")
     assert state(pg)==offline_answer
@@ -772,6 +772,7 @@ def upgrade_from_v3(browser, folder, url, disconnect):
         pg.get_by_role('button', name='Actualiser et ouvrir l’application').click()
         pg.wait_for_url(url, timeout=25000)
         ready(pg); warm(pg)
+        original = {**original, 'bookmarks': []}
         assert old_tab.locator('#revision').count() == 0
         poll(pg, """async () => {
           const r=await navigator.serviceWorker.getRegistration('/examen-civique-cr/');

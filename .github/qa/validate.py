@@ -549,11 +549,24 @@ def official_parcours_checks(browser, url):
         nav(pg, 'practice')
         pg.get_by_role('button', name='Parcourir les 209 questions').click()
         box = pg.locator('#quizbox')
-        box.get_by_role('button', name='Suivante').click()
+        next_button = box.get_by_role('button', name='Suivante')
+        assert next_button.evaluate('(el) => el.getBoundingClientRect().bottom <= innerHeight')
+        mark = box.get_by_role('button', name='Marquer pour réviser')
+        first_id = active(pg)['items'][0]['id']
+        mark.click()
+        assert mark.get_attribute('aria-pressed') == 'true'
+        assert state(pg)['bookmarks'] == [first_id]
+        assert pg.evaluate("revisionQuestionIds()") == [first_id]
+        mark.click()
+        assert state(pg)['bookmarks'] == []
+        mark.click()
+        box.locator('.opt').nth(pg.evaluate('quiz.items[0].options.findIndex(o => o.correct)')).click()
+        assert next_button.evaluate('(el) => el.getBoundingClientRect().bottom <= innerHeight')
+        next_button.click()
         box.locator('.opt').first.click()
         assert box.locator('.feedback').is_visible()
         snapshot = state(pg)['active']
-        assert snapshot['parcours'] and snapshot['index'] == 1 and len(snapshot['answers']) == 1
+        assert snapshot['parcours'] and snapshot['index'] == 1 and len(snapshot['answers']) == 2
         assert len({item['id'] for item in snapshot['items']}) == 209
         assert pg.evaluate("cleanBackup(backupCode()).active.index") == 1
         pg.reload()
@@ -606,6 +619,8 @@ def official_parcours_checks(browser, url):
         ready(pg)
         assert state(pg)['history'][0]['total'] == 209
         assert len(state(pg)['history'][0]['review']) == 209
+        assert state(pg)['bookmarks'] == [first_id] and first_id not in state(pg)['missed']
+        assert pg.evaluate('revisionQuestionIds()').count(first_id) == 1
     finally:
         ctx.close()
     good('Complete official parcours: 209 distinct questions, five themes, feedback, resume and saved results')

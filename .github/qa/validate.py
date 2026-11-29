@@ -559,6 +559,34 @@ def official_parcours_checks(browser, url):
         pg.reload()
         ready(pg)
         assert state(pg)['active'] == snapshot and box.locator('.feedback').is_visible()
+        theme = box.locator('#parcoursTheme')
+        starts = pg.evaluate("Object.keys(N).map(t => quiz.items.findIndex(q => q.t === t))")
+        assert len(starts) == 5
+        for start in starts:
+            theme.select_option(str(start))
+            assert active(pg)['index'] == start
+        number = box.get_by_label('Numéro de question')
+        number.fill('209')
+        number.press('Enter')
+        assert active(pg)['index'] == 208 and box.get_by_text('Terminer et corriger').is_visible()
+        number.fill('210')
+        box.get_by_role('button', name='Aller', exact=True).click()
+        assert active(pg)['index'] == 208
+        slider = box.get_by_role('slider')
+        slider.press('Home')
+        assert active(pg)['index'] == 0
+        slider.press('ArrowRight')
+        assert active(pg) == snapshot and box.locator('.feedback').is_visible()
+        number.fill('137')
+        number.press('Enter')
+        pg.reload()
+        ready(pg)
+        assert active(pg)['index'] == 136 and active(pg)['answers'] == snapshot['answers']
+        assert slider.input_value() == number.input_value() == '137'
+        no_overflow(pg, 'parcours navigation')
+        number.fill('2')
+        number.press('Enter')
+
         assert pg.evaluate("""() => {
           const box = document.querySelector('#quizbox');
           const seen = [quiz.items[0].id];

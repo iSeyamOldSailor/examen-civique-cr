@@ -29,6 +29,11 @@
 .revision-entry{margin:16px 0}.revision-entry summary{cursor:pointer;font-weight:750}
 #revision .card h2{font-size:22px}#revision-index ul{padding-left:20px}#revision-index .back{padding:6px 0;text-align:left}
 #revision .back,#revision .resource a,.revision-notes{overflow-wrap:anywhere}.revision-notes{margin-top:10px}.revision-notes summary{cursor:pointer}
+.parcours-nav{display:grid;gap:.55rem;margin:.65rem 0 1rem}
+.parcours-nav label{display:grid;gap:.2rem;min-width:0}
+.parcours-nav select,.parcours-nav input{min-width:0;width:100%;font-size:1rem;box-sizing:border-box}
+.parcours-nav form{display:flex;align-items:end;gap:.5rem}
+.parcours-nav input[type=range]{padding:0;min-height:32px}
 </style></head><body>
 <header class="top" inert><div class="topinner"><div class="logo"><span>CR</span> EXAMEN CIVIQUE</div><nav class="nav"><button data-nav="dashboard" class="active">Parcours</button><button data-nav="lessons">Leçons · 12 jours</button><button data-nav="bank">Banque · 209</button><button data-nav="practice">Entraînement</button><button data-nav="revision">Révision</button><button data-nav="sources">Sources</button><button data-nav="saveview">Sauvegarde</button></nav><div class="toplabel">Carte de résident · 2026</div></div></header>
 <aside class="container" id="startup-error" role="alert" hidden><div class="card"><p>Les exercices n’ont pas pu être chargés. Reconnectez-vous et réessayez pour retrouver votre progression.</p><button type="button" class="btn primary" onclick="location.reload()">Réessayer</button></div></aside>
@@ -270,8 +275,32 @@ function correctionExplanation(q) {
 function reveal(){if(quiz){quiz.revealed[quiz.index]=true;renderQuestion()}}
 function choose(i){if(!quiz)return;quiz.answers[quiz.index]=i;renderQuestion()}
 function nextQuestion(i){if(!quiz)return;quiz.index=Math.max(0,Math.min(quiz.items.length-1,i));renderQuestion();if(quiz.parcours) window.scrollTo(0,0)}
+function parcoursNavigation(items, index) {
+  const position = index + 1;
+  const options = items.map((q, i) => {
+    if (i && items[i-1].t === q.t) return '';
+    return `<option value="${i}">${esc(N[q.t])} · Q${i+1}</option>`;
+  }).join('');
+  return `<nav class="parcours-nav" aria-label="Navigation du parcours">
+    <label>Aller au début d’un thème<select id="parcoursTheme" onchange="jumpParcours(Number(this.value), this.id)">
+      <option value="" selected disabled>Choisir un thème</option>${options}</select></label>
+    <form onsubmit="event.preventDefault();jumpParcours(this.elements.numero.valueAsNumber-1,'parcoursNumber')">
+      <label>Numéro de question<input id="parcoursNumber" name="numero" type="number" inputmode="numeric" min="1" max="${items.length}" required value="${position}"></label>
+      <button class="btn secondary" type="submit">Aller</button>
+    </form>
+    <label>Parcourir les questions · <output id="parcoursPosition">${position} / ${items.length}</output>
+      <input id="parcoursSlider" type="range" min="1" max="${items.length}" value="${position}" aria-label="Parcourir les questions"
+        oninput="document.getElementById('parcoursPosition').value=this.value+' / '+this.max"
+        onchange="jumpParcours(Number(this.value)-1, this.id)"></label>
+  </nav>`;
+}
+function jumpParcours(index, control) {
+  if (!quiz?.parcours || !Number.isInteger(index) || index < 0 || index >= quiz.items.length) return;
+  nextQuestion(index);
+  document.getElementById(control).focus({preventScroll:true});
+}
 function renderQuestion(){if(!quiz)return;snapshot();let {items,index,full,answers,recall,remaining,revealed,label}=quiz;let q=items[index],answer=answers[index],answered=answer!==undefined,showChoices=!recall||revealed[index];let feedback=answered&&!full;let chosenCorrect=feedback&&q.options[answer].correct;
-document.getElementById('quizbox').innerHTML=`<div class="card"><div class="subbar"><span>${esc(label)}</span><span class="${full&&remaining<300?'timer low':'timer'}" id="clock">${full?timefmt(remaining):'Sans chronomètre'}</span></div><div class="progress"><div style="width:${100*(index+1)/items.length}%"></div></div><div class="subbar"><span>Question ${index+1} / ${items.length}</span><span>${esc(quiz.parcours ? N[q.t] : SUB[q.sub])}</span></div><h2 class="question">${esc(q.p)}</h2>${sourceHtml(q)}${showChoices?`<div class="opts">${q.options.map((opt,i)=>`<button type="button" onclick="choose(${i})" class="opt ${answer===i?'sel':''}"><span class="letter">${String.fromCharCode(65+i)}</span><span class="answer">${esc(opt.text)}</span></button>`).join('')}</div>`:`<div class="freecover"><strong>Rappel actif</strong><p>Formulez votre réponse mentalement avant de voir les propositions. Le vrai examen est un QCM, cette technique sert uniquement à renforcer la mémorisation.</p><button class="btn soft" onclick="reveal()">Afficher les quatre choix</button></div>`}${feedback?`<div class="feedback ${chosenCorrect?'':'bad'}"><strong>${chosenCorrect?'Réponse correcte':'À revoir'}</strong><p><strong>Réponse attendue : </strong>${esc(q.options.find(o=>o.correct).text)}</p>${correctionExplanation(q)}${evidenceHtml(q)}</div>`:''}<div class="qfooter"><button class="btn secondary" ${index===0?'disabled':''} onclick="nextQuestion(${index-1})">Précédente</button>${index===items.length-1?`<button class="btn primary" onclick="finishQuiz()">Terminer et corriger</button>`:`<button class="btn primary" onclick="nextQuestion(${index+1})">Suivante</button>`}</div><p class="tiny muted">${Object.keys(answers).length} réponses sur ${items.length}. Les mauvaises réponses ne retirent aucun point.</p></div>`}
+document.getElementById('quizbox').innerHTML=`<div class="card"><div class="subbar"><span>${esc(label)}</span><span class="${full&&remaining<300?'timer low':'timer'}" id="clock">${full?timefmt(remaining):'Sans chronomètre'}</span></div><div class="progress"><div style="width:${100*(index+1)/items.length}%"></div></div><div class="subbar"><span>Question ${index+1} / ${items.length}</span><span>${esc(quiz.parcours ? N[q.t] : SUB[q.sub])}</span></div>${quiz.parcours?parcoursNavigation(items,index):''}<h2 class="question">${esc(q.p)}</h2>${sourceHtml(q)}${showChoices?`<div class="opts">${q.options.map((opt,i)=>`<button type="button" onclick="choose(${i})" class="opt ${answer===i?'sel':''}"><span class="letter">${String.fromCharCode(65+i)}</span><span class="answer">${esc(opt.text)}</span></button>`).join('')}</div>`:`<div class="freecover"><strong>Rappel actif</strong><p>Formulez votre réponse mentalement avant de voir les propositions. Le vrai examen est un QCM, cette technique sert uniquement à renforcer la mémorisation.</p><button class="btn soft" onclick="reveal()">Afficher les quatre choix</button></div>`}${feedback?`<div class="feedback ${chosenCorrect?'':'bad'}"><strong>${chosenCorrect?'Réponse correcte':'À revoir'}</strong><p><strong>Réponse attendue : </strong>${esc(q.options.find(o=>o.correct).text)}</p>${correctionExplanation(q)}${evidenceHtml(q)}</div>`:''}<div class="qfooter"><button class="btn secondary" ${index===0?'disabled':''} onclick="nextQuestion(${index-1})">Précédente</button>${index===items.length-1?`<button class="btn primary" onclick="finishQuiz()">Terminer et corriger</button>`:`<button class="btn primary" onclick="nextQuestion(${index+1})">Suivante</button>`}</div><p class="tiny muted">${Object.keys(answers).length} réponses sur ${items.length}. Les mauvaises réponses ne retirent aucun point.</p></div>`}
 function finishQuiz(){
  if(!quiz)return;
  stopTimer();let {items,answers,full,label}=quiz;

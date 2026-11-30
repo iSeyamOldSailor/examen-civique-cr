@@ -38,6 +38,7 @@
 .parcours-footer{position:fixed;z-index:9;bottom:0;left:0;right:0;margin:0;justify-content:center;flex-wrap:nowrap;gap:6px;background:var(--paper);border-top:1px solid var(--border);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 .parcours-footer .btn{padding:8px;min-height:44px;min-width:0}
 .bookmark-button[aria-pressed="true"]{background:var(--accent2);color:var(--ink)}
+#reviewCollection{scroll-margin-top:9rem}
 </style></head><body>
 <header class="top" inert><div class="topinner"><div class="logo"><span>CR</span> EXAMEN CIVIQUE</div><nav class="nav"><button data-nav="dashboard" class="active">Parcours</button><button data-nav="lessons">Leçons · 12 jours</button><button data-nav="bank">Banque · 209</button><button data-nav="practice">Entraînement</button><button data-nav="revision">Révision</button><button data-nav="sources">Sources</button><button data-nav="saveview">Sauvegarde</button></nav><div class="toplabel">Carte de résident · 2026</div></div></header>
 <aside class="container" id="startup-error" role="alert" hidden><div class="card"><p>Les exercices n’ont pas pu être chargés. Reconnectez-vous et réessayez pour retrouver votre progression.</p><button type="button" class="btn primary" onclick="location.reload()">Réessayer</button></div></aside>
@@ -175,6 +176,7 @@ function cleanProgress(x) {
     history, missed: [...new Set(x.missed.filter(id => QUESTION_MAP.has(id)))],
     bookmarks: [...new Set((Array.isArray(x.bookmarks) ? x.bookmarks : []).filter(id => QUESTION_MAP.has(id)))]
   };
+  if (Array.isArray(x.wrong)) clean.wrong = [...new Set(x.wrong.filter(id => QUESTION_MAP.has(id)))];
   if (x.active) {
     if (!validDraft(x.active)) throw Error('Questionnaire en cours invalide');
     clean.active = x.active;
@@ -214,12 +216,12 @@ function renderLessons(){
  }).join('');
 }
 function openLesson(i){saved.lastLesson=i;persist();showPage('lessons');const node=document.getElementById('lesson-day-'+i);if(node){node.scrollIntoView({behavior:'auto',block:'start'});node.focus({preventScroll:true})}}
-function beginLessonPractice(i){const l=C.dailyLessons[i],set=new Set(l.themes);let arr=shuffle(C.questions.filter(q=>set.has(q.sub)));if(i===10){startMock();return}if(i===11){if(!revisionQuestionIds().length){beginRecall();return}return reviewMissed()}startQuiz(arr.slice(0,Math.min(15,arr.length)),'Jour '+(i+1)+' · '+l.title,false,false)}
+function beginLessonPractice(i){const l=C.dailyLessons[i],set=new Set(l.themes);let arr=shuffle(C.questions.filter(q=>set.has(q.sub)));if(i===10){startMock();return}if(i===11){if(!savedWrongIds().length){beginRecall();return}return reviewMissed()}startQuiz(arr.slice(0,Math.min(15,arr.length)),'Jour '+(i+1)+' · '+l.title,false,false)}
 
 let bankPage=0;
 function renderBank(){let term=(document.getElementById('bankSearch').value||'').toLocaleLowerCase('fr');let theme=document.getElementById('bankTheme').value;let arr=C.questions.filter(q=>q.kind==='K'&&(!theme||q.t===theme)&&(!term||q.p.toLocaleLowerCase('fr').includes(term)));let pages=Math.ceil(arr.length/15);bankPage=Math.min(bankPage,Math.max(0,pages-1));let page=arr.slice(bankPage*15,bankPage*15+15);document.getElementById('bankCount').textContent=`${arr.length} questions · page ${bankPage+1} / ${pages||1}`;document.getElementById('bankList').innerHTML=page.map(q=>`<div class="bankrow"><span class="badge">Énoncé · Ministère</span> <span class="tiny muted">${esc(N[q.t])} · ${esc(SUB[q.sub])}</span><strong>${esc(q.p)}</strong><p>Quatre propositions et correction reconstruites : non officielles.</p><button class="btn soft small" onclick="startQuiz([C.questions.find(x=>x.id==='${q.id}')],'question',false,false)">Tester cette question</button></div>`).join('')||'<p>Aucune question trouvée.</p>';document.getElementById('bankPages').innerHTML=`<button class="btn secondary small" ${bankPage===0?'disabled':''} onclick="bankPage--;renderBank()">Précédente</button> <button class="btn secondary small" ${bankPage>=pages-1?'disabled':''} onclick="bankPage++;renderBank()">Suivante</button>`}
 function filterBank(){bankPage=0;renderBank()}
-function renderModes(){let countK=C.questions.filter(q=>q.kind==='K').length,countM=C.questions.filter(q=>q.kind==='M').length;document.getElementById('modes').innerHTML=`<div class="cards"><div class="card"><h3>Parcours complet · 209 questions</h3><p class="muted">Les cinq thèmes, dans l’ordre, avec correction après chaque réponse et reprise automatique.</p><button class="btn primary" onclick="beginOfficialParcours()">Parcourir les 209 questions</button></div><div class="card"><span class="badge">Format 40 / 45 min</span><h3>Examen blanc complet</h3><p class="muted">28 questions issues de la liste officielle + 12 scénarios simulés, quotas exacts des 16 sous-catégories.</p><button class="btn primary" onclick="startMock()">Commencer · 40 questions</button></div><div class="card"><span class="badge blue">Connaissances</span><h3>QCM · énoncés officiels</h3><p class="muted">12 questions parmi ${countK} énoncés publiés, avec des réponses proposées indépendamment du ministère.</p><button class="btn soft" onclick="beginOfficial()">12 questions</button></div><div class="card"><span class="badge gold">Niveau exigeant</span><h3>Rappel actif · sans propositions</h3><p class="muted">Lisez la question et trouvez la réponse avant de révéler les quatre choix. Option plus difficile que le vrai format.</p><button class="btn soft" onclick="beginRecall()">12 questions</button></div><div class="card"><span class="badge gray">Situations non publiées</span><h3>Mises en situation complexes</h3><p class="muted">${countM} cas simulés, y compris les thèmes évoqués dans des témoignages publics.</p><button class="btn soft" onclick="beginScenarios()">16 questions</button></div><div class="card"><span class="badge">Révision ciblée</span><h3>Questions ratées</h3><p class="muted">Questions incorrectes, laissées sans réponse ou marquées dans le parcours.</p><button class="btn secondary" onclick="reviewMissed()">Réviser mes erreurs</button></div></div>`;document.getElementById('history').innerHTML=historyHtml()||'<p class="muted tiny">Aucun résultat enregistré dans cette version.</p>';document.getElementById('modehome').style.display='block';document.getElementById('quizbox').style.display='none';document.getElementById('resultbox').style.display='none'}
+function renderModes(){let countK=C.questions.filter(q=>q.kind==='K').length,countM=C.questions.filter(q=>q.kind==='M').length;document.getElementById('modes').innerHTML=`<div class="cards"><div class="card"><h3>Parcours complet · 209 questions</h3><p class="muted">Les cinq thèmes, dans l’ordre, avec correction après chaque réponse et reprise automatique.</p><button class="btn primary" onclick="beginOfficialParcours()">Parcourir les 209 questions</button></div><div class="card"><span class="badge">Format 40 / 45 min</span><h3>Examen blanc complet</h3><p class="muted">28 questions issues de la liste officielle + 12 scénarios simulés, quotas exacts des 16 sous-catégories.</p><button class="btn primary" onclick="startMock()">Commencer · 40 questions</button></div><div class="card"><span class="badge blue">Connaissances</span><h3>QCM · énoncés officiels</h3><p class="muted">12 questions parmi ${countK} énoncés publiés, avec des réponses proposées indépendamment du ministère.</p><button class="btn soft" onclick="beginOfficial()">12 questions</button></div><div class="card"><span class="badge gold">Niveau exigeant</span><h3>Rappel actif · sans propositions</h3><p class="muted">Lisez la question et trouvez la réponse avant de révéler les quatre choix. Option plus difficile que le vrai format.</p><button class="btn soft" onclick="beginRecall()">12 questions</button></div><div class="card"><span class="badge gray">Situations non publiées</span><h3>Mises en situation complexes</h3><p class="muted">${countM} cas simulés, y compris les thèmes évoqués dans des témoignages publics.</p><button class="btn soft" onclick="beginScenarios()">16 questions</button></div><div class="card"><h3>Révision ciblée</h3><div class="actions"><button class="btn secondary" onclick="showReviewList(false)">Réviser mes erreurs</button><button class="btn secondary" onclick="showReviewList(true)">Questions marquées</button></div></div></div><section id="reviewCollection" class="card" hidden></section>`;document.getElementById('history').innerHTML=historyHtml()||'<p class="muted tiny">Aucun résultat enregistré dans cette version.</p>';document.getElementById('modehome').style.display='block';document.getElementById('quizbox').style.display='none';document.getElementById('resultbox').style.display='none'}
 function historyHtml() {
   const rows = saved.history.map((h, index) => {
     const button = h.review ? ` <button class="back" onclick="reviewResult(${index})">Revoir la correction</button>` : '';
@@ -256,23 +258,54 @@ function beginRecall(){startQuiz(shuffle(C.questions.filter(q=>q.kind==='K')).sl
 function beginTheme(t){startQuiz(shuffle(C.questions.filter(q=>q.t===t&&q.kind==='K')).slice(0,12),N[t],false,false)}
 function beginScenarios(){startQuiz(shuffle(C.questions.filter(q=>q.kind==='M')).slice(0,16),'Scénarios exigeants',false,false)}
 const REVIEW_MISSED_LABEL = 'Mes erreurs';
-function revisionQuestionIds() {
-  return [...new Set([...saved.missed, ...saved.bookmarks])];
-}
-function reviewMissed() {
-  const questions = shuffle(revisionQuestionIds().map(id => QUESTION_MAP.get(id)));
-  if (!questions.length) {
-    alert('Aucune question à réviser. Vos erreurs et vos questions marquées apparaîtront ici.');
-    return;
+// Older backups mixed blanks and mistakes. Recover answered attempts from
+// their corrections, while keeping the original saved data intact.
+function savedWrongIds() {
+  if (saved.wrong) return saved.wrong;
+  const latest = new Map();
+  for (const result of saved.history) {
+    for (const {id, choice} of result.review || []) {
+      if (choice !== null && !latest.has(id)) latest.set(id, choice);
+    }
   }
-  startQuiz(questions.slice(0,24), REVIEW_MISSED_LABEL, false, false);
+  return Array.from(latest, ([id, choice]) => choice !== QUESTION_MAP.get(id).a ? id : null).filter(Boolean);
+}
+function wrongIdsForReview() {
+  const ids = new Set(savedWrongIds());
+  const draft = saved.active;
+  if (validDraft(draft) && !draft.full) {
+    for (const [index, selected] of Object.entries(draft.answers)) {
+      const {id, order} = draft.items[index];
+      if (order[selected] === QUESTION_MAP.get(id).a) ids.delete(id);
+      else ids.add(id);
+    }
+  }
+  return [...ids];
+}
+function showReviewList(bookmarks) {
+  const panel = document.getElementById('reviewCollection');
+  const ids = bookmarks ? saved.bookmarks : wrongIdsForReview();
+  const title = bookmarks ? 'Questions marquées' : 'Réponses incorrectes';
+  panel.innerHTML = `<h2>${title} · ${ids.length}</h2>
+    ${ids.length && !validDraft(saved.active) ? `<button class="btn secondary" onclick="reviewMissed(${bookmarks ? 'true' : ''})">S’entraîner</button>` : ''}
+    ${ids.map(id => {
+      const q = QUESTION_MAP.get(id);
+      return `<details class="review"><summary>${esc(q.p)}</summary><div class="review-body"><strong>Réponse attendue</strong><p>${esc(q.o[q.a])}</p>${correctionExplanation(q)}${sourceHtml(q)}${evidenceHtml(q)}</div></details>`;
+    }).join('') || '<p class="muted">Aucune question dans cette liste.</p>'}`;
+  panel.hidden = false;
+  panel.scrollIntoView({block:'start'});
+}
+function reviewMissed(bookmarks = false) {
+  const ids = bookmarks ? saved.bookmarks : savedWrongIds();
+  const questions = shuffle(ids.map(id => QUESTION_MAP.get(id)));
+  if (questions.length) startQuiz(questions.slice(0,24), bookmarks ? 'Questions marquées' : REVIEW_MISSED_LABEL, false, false);
 }
 function bookmarkButton(id) {
   const marked = saved.bookmarks.includes(id);
   return `<button type="button" class="btn secondary bookmark-button" aria-pressed="${marked}" aria-label="Marquer pour réviser" onclick="toggleBookmark(this)">${marked ? '★ Marquée' : '☆ Marquer'}</button>`;
 }
 function toggleBookmark(button) {
-  if (!quiz || (!quiz.parcours && quiz.label !== REVIEW_MISSED_LABEL)) return;
+  if (!quiz || (!quiz.parcours && quiz.label !== REVIEW_MISSED_LABEL && quiz.label !== 'Questions marquées')) return;
   const id = quiz.items[quiz.index].id;
   const marked = !saved.bookmarks.includes(id);
   saved.bookmarks = marked ? [...saved.bookmarks, id] : saved.bookmarks.filter(item => item !== id);
@@ -329,14 +362,15 @@ function jumpParcours(index, control) {
   document.getElementById(control).focus({preventScroll:true});
 }
 function renderQuestion(){if(!quiz)return;snapshot();let {items,index,full,answers,recall,remaining,revealed,label}=quiz;let q=items[index],answer=answers[index],answered=answer!==undefined,showChoices=!recall||revealed[index];let feedback=answered&&!full;let chosenCorrect=feedback&&q.options[answer].correct;
-document.getElementById('quizbox').innerHTML=`<div class="card${quiz.parcours?' parcours-card':''}"><div class="subbar"><span>${esc(label)}</span><span class="${full&&remaining<300?'timer low':'timer'}" id="clock">${full?timefmt(remaining):'Sans chronomètre'}</span></div><div class="progress"><div style="width:${100*(index+1)/items.length}%"></div></div><div class="subbar"><span>Question ${index+1} / ${items.length}</span><span>${esc(quiz.parcours ? N[q.t] : SUB[q.sub])}</span></div>${quiz.parcours?parcoursNavigation(items,index):''}<h2 class="question">${esc(q.p)}</h2>${sourceHtml(q)}${showChoices?`<div class="opts">${q.options.map((opt,i)=>`<button type="button" onclick="choose(${i})" class="opt ${answer===i?'sel':''}"><span class="letter">${String.fromCharCode(65+i)}</span><span class="answer">${esc(opt.text)}</span></button>`).join('')}</div>`:`<div class="freecover"><strong>Rappel actif</strong><p>Formulez votre réponse mentalement avant de voir les propositions. Le vrai examen est un QCM, cette technique sert uniquement à renforcer la mémorisation.</p><button class="btn soft" onclick="reveal()">Afficher les quatre choix</button></div>`}${feedback?`<div class="feedback ${chosenCorrect?'':'bad'}"><strong>${chosenCorrect?'Réponse correcte':'À revoir'}</strong><p><strong>Réponse attendue : </strong>${esc(q.options.find(o=>o.correct).text)}</p>${correctionExplanation(q)}${evidenceHtml(q)}</div>`:''}<div class="qfooter${quiz.parcours?' parcours-footer':''}"><button class="btn secondary" ${index===0?'disabled':''} onclick="nextQuestion(${index-1})">Précédente</button>${quiz.parcours||label===REVIEW_MISSED_LABEL?bookmarkButton(q.id):''}${index===items.length-1?`<button class="btn primary" onclick="finishQuiz()">Terminer et corriger</button>`:`<button class="btn primary" onclick="nextQuestion(${index+1})">Suivante</button>`}</div><p class="tiny muted">${Object.keys(answers).length} réponses sur ${items.length}. Les mauvaises réponses ne retirent aucun point.</p></div>`}
+document.getElementById('quizbox').innerHTML=`<div class="card${quiz.parcours?' parcours-card':''}"><div class="subbar"><span>${esc(label)}</span><span class="${full&&remaining<300?'timer low':'timer'}" id="clock">${full?timefmt(remaining):'Sans chronomètre'}</span></div><div class="progress"><div style="width:${100*(index+1)/items.length}%"></div></div><div class="subbar"><span>Question ${index+1} / ${items.length}</span><span>${esc(quiz.parcours ? N[q.t] : SUB[q.sub])}</span></div>${quiz.parcours?parcoursNavigation(items,index):''}<h2 class="question">${esc(q.p)}</h2>${sourceHtml(q)}${showChoices?`<div class="opts">${q.options.map((opt,i)=>`<button type="button" onclick="choose(${i})" class="opt ${answer===i?'sel':''}"><span class="letter">${String.fromCharCode(65+i)}</span><span class="answer">${esc(opt.text)}</span></button>`).join('')}</div>`:`<div class="freecover"><strong>Rappel actif</strong><p>Formulez votre réponse mentalement avant de voir les propositions. Le vrai examen est un QCM, cette technique sert uniquement à renforcer la mémorisation.</p><button class="btn soft" onclick="reveal()">Afficher les quatre choix</button></div>`}${feedback?`<div class="feedback ${chosenCorrect?'':'bad'}"><strong>${chosenCorrect?'Réponse correcte':'À revoir'}</strong><p><strong>Réponse attendue : </strong>${esc(q.options.find(o=>o.correct).text)}</p>${correctionExplanation(q)}${evidenceHtml(q)}</div>`:''}<div class="qfooter${quiz.parcours?' parcours-footer':''}"><button class="btn secondary" ${index===0?'disabled':''} onclick="nextQuestion(${index-1})">Précédente</button>${quiz.parcours||label===REVIEW_MISSED_LABEL||label==='Questions marquées'?bookmarkButton(q.id):''}${index===items.length-1?`<button class="btn primary" onclick="finishQuiz()">Terminer et corriger</button>`:`<button class="btn primary" onclick="nextQuestion(${index+1})">Suivante</button>`}</div><p class="tiny muted">${Object.keys(answers).length} réponses sur ${items.length}. Les mauvaises réponses ne retirent aucun point.</p></div>`}
 function finishQuiz(){
  if(!quiz)return;
  stopTimer();let {items,answers,full,label}=quiz;
  let score=items.filter((q,i)=>answers[i]!==undefined&&q.options[answers[i]].correct).length;
- let missed=items.filter((q,i)=>!(answers[i]!==undefined&&q.options[answers[i]].correct));
+ let missed=items.filter((q,i)=>answers[i]!==undefined&&!q.options[answers[i]].correct);
  let mastered=items.filter((q,i)=>answers[i]!==undefined&&q.options[answers[i]].correct);
  const review = items.map((q,i) => ({id:q.id, choice: answers[i] === undefined ? null : q.options[answers[i]].originalIndex}));
+ saved.wrong=[...new Set([...savedWrongIds().filter(id=>!mastered.some(q=>q.id===id)),...missed.map(q=>q.id)])];
  saved.history.unshift({date:new Date().toLocaleDateString('fr-FR'),score,total:items.length,full,label,review});saved.history=saved.history.slice(0,50);
  saved.missed=[...new Set([...saved.missed.filter(id=>!mastered.some(q=>q.id===id)),...missed.map(q=>q.id)])];
  delete saved.active;

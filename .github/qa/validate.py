@@ -244,7 +244,7 @@ def routes(pg, data):
     btn(pg,'#dashboard .savepanel button')
     assert pg.locator('.view.active').get_attribute('id')=='saveview'
     nav(pg,'practice')
-    btn(pg,'#modes button[onclick="reviewMissed()"]')
+    btn(pg,'#modes button[onclick="showReviewList(false)"]')
     assert not state(pg)['missed']
     for fn,count,extra in [('beginOfficial',12,None),('beginRecall',12,'recall'),('beginScenarios',16,'scenario')]:
         nav(pg,'practice')
@@ -304,7 +304,8 @@ def timing_and_scores(pg, qmap):
             assert len(active(pg)['items'])==40
             discard(pg)
     nav(pg,'practice')
-    btn(pg,'#modes button[onclick="reviewMissed()"]')
+    btn(pg,'#modes button[onclick="showReviewList(false)"]')
+    btn(pg,'#reviewCollection button[onclick="reviewMissed()"]')
     assert active(pg)['label']=='Mes erreurs'
     discard(pg)
     nav(pg,'lessons')
@@ -556,16 +557,25 @@ def official_parcours_checks(browser, url):
         mark.click()
         assert mark.get_attribute('aria-pressed') == 'true'
         assert state(pg)['bookmarks'] == [first_id]
-        assert pg.evaluate("revisionQuestionIds()") == [first_id]
+        assert pg.evaluate("wrongIdsForReview()") == []
         mark.click()
         assert state(pg)['bookmarks'] == []
         mark.click()
         box.locator('.opt').nth(pg.evaluate('quiz.items[0].options.findIndex(o => o.correct)')).click()
         assert next_button.evaluate('(el) => el.getBoundingClientRect().bottom <= innerHeight')
         next_button.click()
-        box.locator('.opt').first.click()
+        wrong_id = active(pg)['items'][1]['id']
+        box.locator('.opt').nth(pg.evaluate('quiz.items[1].options.findIndex(o => !o.correct)')).click()
         assert box.locator('.feedback').is_visible()
         snapshot = state(pg)['active']
+        nav(pg, 'practice')
+        btn(pg, '#modes button[onclick="showReviewList(false)"]')
+        assert pg.locator('#reviewCollection details').count() == 1
+        assert pg.evaluate('wrongIdsForReview()') == [wrong_id]
+        assert pg.locator('#reviewCollection button').count() == 0
+        btn(pg, '#modes button[onclick="showReviewList(true)"]')
+        assert pg.locator('#reviewCollection details').count() == 1
+        assert active(pg) == snapshot
         assert snapshot['parcours'] and snapshot['index'] == 1 and len(snapshot['answers']) == 2
         assert len({item['id'] for item in snapshot['items']}) == 209
         assert pg.evaluate("cleanBackup(backupCode()).active.index") == 1
@@ -620,7 +630,14 @@ def official_parcours_checks(browser, url):
         assert state(pg)['history'][0]['total'] == 209
         assert len(state(pg)['history'][0]['review']) == 209
         assert state(pg)['bookmarks'] == [first_id] and first_id not in state(pg)['missed']
-        assert pg.evaluate('revisionQuestionIds()').count(first_id) == 1
+        assert state(pg)['wrong'] == [wrong_id]
+        assert pg.evaluate('''() => {
+          const wrong = saved.wrong;
+          delete saved.wrong;
+          const recovered = savedWrongIds();
+          saved.wrong = wrong;
+          return recovered;
+        }''') == [wrong_id]
     finally:
         ctx.close()
     good('Complete official parcours: 209 distinct questions, five themes, feedback, resume and saved results')
@@ -709,7 +726,8 @@ def revision_checks(browser, url):
     pg.locator('#history button').first.click()
     assert pg.locator('#resultbox details .evidence a').first.is_visible()
     btn(pg, '#resultbox .actions button:last-child')
-    btn(pg, '#modes button[onclick="reviewMissed()"]')
+    btn(pg, '#modes button[onclick="showReviewList(false)"]')
+    btn(pg, '#reviewCollection button[onclick="reviewMissed()"]')
     assert active(pg)['items'][0]['id'] == question
     ctx.close()
     good('All 24 supplementary answer keys, dated attributions, programme and evidence links, eight tips, both 12-item series, resume, missed review, history and JSON backup')

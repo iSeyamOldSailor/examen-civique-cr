@@ -34,7 +34,10 @@ function revisionObservationLink(note) {
 function revisionSourceHtml(q) {
   const label = q.kind === 'M' ? 'Mise en situation reconstituée' : 'Variante de connaissance rédigée pour la révision';
   const records = q.observationsPubliques.map(ref => revisionObservationLink(revisionObservations.get(ref.id)));
-  const attribution = records.length
+  const attribution = q.retourCandidat
+    ? '<p>Souvenir anonyme de candidat · 01/12/2026. Énoncé et choix reformulés pour l’entraînement.</p>' +
+      '<p>' + revisionLink(q.sourceUrl, 'Source institutionnelle de la correction') + '</p>'
+    : records.length
     ? `<p>Origine du thème&nbsp;: ${records.join(' · ')}. La formulation est pédagogique.</p>`
     : `<p>Exercice rédigé à partir de sources institutionnelles. ${revisionLink(q.repereProgramme.url, 'Programme de formation civique')}</p>`;
   return `<div class="sourcebox"><span class="badge blue">${label}</span>${attribution}</div>`;
@@ -52,6 +55,11 @@ function revisionEvidenceHtml(q) {
     ${notes ? `<details class="revision-notes"><summary>Origine de l’exercice</summary>${notes}</details>` : ''}</div>`;
 }
 
+function startReportedSeries() {
+  startQuiz(shuffle(revision.questions.filter(q => q.retourCandidat)),
+    'Retours de candidats · 1 décembre 2026', false, false);
+}
+
 function startRevisionSeries(kind) {
   const questions = revision.questions.filter(q => q.kind === kind);
   const title = kind === 'M' ? 'Mises en situation' : 'Connaissances';
@@ -63,6 +71,11 @@ function singleRevisionButton(q) {
 }
 
 function renderRevision() {
+  document.querySelectorAll('#revision button[onclick^="startRevisionSeries"]').forEach(button => {
+    const kind = button.getAttribute('onclick').includes("'M'") ? 'M' : 'K';
+    button.textContent = 'Commencer les ' + revision.questions.filter(q => q.kind === kind).length +
+      (kind === 'M' ? ' situations' : ' questions');
+  });
   const labels = {M: 'Mises en situation', K: 'Connaissances'};
   document.getElementById('revision-index').innerHTML = Object.entries(labels).map(([kind, label]) =>
     `<div><h3>${label}</h3><ul>${revision.questions.filter(q => q.kind === kind).map(q =>

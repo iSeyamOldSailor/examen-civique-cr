@@ -564,6 +564,20 @@ def official_parcours_checks(browser, url):
         box.locator('.opt').nth(pg.evaluate('quiz.items[0].options.findIndex(o => o.correct)')).click()
         assert next_button.evaluate('(el) => el.getBoundingClientRect().bottom <= innerHeight')
         next_button.click()
+        assert box.locator('.opt.sel').count() == 0
+        assert box.locator('.feedback').count() == 0
+        bounds = box.locator('.question').bounding_box()
+        header_bottom = pg.locator('.top').bounding_box()
+        assert bounds['y'] >= header_bottom['y'] + header_bottom['height'] - 1
+        assert bounds['y'] < pg.viewport_size['height'] - 90
+        box.locator('.opt').first.evaluate('''el => {
+          el.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,pointerType:'touch',pointerId:7,clientX:40,clientY:120}));
+          el.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,pointerType:'touch',pointerId:7,clientX:40,clientY:190}));
+          el.dispatchEvent(new PointerEvent('pointerup', {bubbles:true,pointerType:'touch',pointerId:7,clientX:40,clientY:190}));
+          el.dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true,detail:1}));
+        }''')
+        assert len(active(pg)['answers']) == 1
+        assert box.locator('.opt.sel').count() == 0
         wrong_id = active(pg)['items'][1]['id']
         box.locator('.opt').nth(pg.evaluate('quiz.items[1].options.findIndex(o => !o.correct)')).click()
         assert box.locator('.feedback').is_visible()
@@ -586,12 +600,17 @@ def official_parcours_checks(browser, url):
         starts = pg.evaluate("Object.keys(N).map(t => quiz.items.findIndex(q => q.t === t))")
         assert len(starts) == 5
         for start in starts:
+            box.locator('.parcours-navigation > summary').click()
             theme.select_option(str(start))
             assert active(pg)['index'] == start
+            assert not box.locator('.parcours-navigation').evaluate('el => el.open')
+            assert pg.evaluate("document.activeElement.id !== 'parcoursTheme'")
         number = box.get_by_label('Numéro de question')
+        box.locator('.parcours-navigation > summary').click()
         number.fill('209')
         number.press('Enter')
         assert active(pg)['index'] == 208 and box.get_by_text('Terminer et corriger').is_visible()
+        box.locator('.parcours-navigation > summary').click()
         number.fill('210')
         box.get_by_role('button', name='Aller', exact=True).click()
         assert active(pg)['index'] == 208
@@ -607,6 +626,7 @@ def official_parcours_checks(browser, url):
         assert active(pg)['index'] == 136 and active(pg)['answers'] == snapshot['answers']
         assert slider.input_value() == number.input_value() == '137'
         no_overflow(pg, 'parcours navigation')
+        box.locator('.parcours-navigation > summary').click()
         number.fill('2')
         number.press('Enter')
 
@@ -649,14 +669,19 @@ def revision_checks(browser, url):
     setup(pg, url + '#revision')
     assert pg.locator('.view.active').get_attribute('id') == 'revision'
     pack = json.loads((ROOT/'revision-2026-11-27.json').read_text())
-    assert len(pack['questions']) == 24 and len(pack['astuces']) == 8
-    assert pg.locator('#revision-index button').count() == 24
+    assert len(pack['questions']) == 35 and len(pack['astuces']) == 8
+    assert pg.locator('#revision-index button').count() == 35
     for i, tip in enumerate(pack['astuces']):
         card = pg.locator('#revision-tips details').nth(i)
         card.locator('summary').click()
         assert tip['action'] in card.inner_text() and tip['exemple'] in card.inner_text()
         assert card.locator('button').count() == len(tip['exercicesAssocies'])
         no_overflow(pg, tip['id'])
+    pg.get_by_role('button', name='Réviser les 11 nouveaux exercices').click()
+    assert len(active(pg)['items']) == 11
+    assert pg.locator('#quizbox .opt.sel').count() == 0
+    discard(pg)
+    nav(pg, 'revision')
     first = pg.locator('#revision-tips button').first
     first_id = first.get_attribute('data-revision-question')
     first.click()
@@ -665,7 +690,7 @@ def revision_checks(browser, url):
     nav(pg, 'dashboard')
     pg.get_by_role('button', name='Révision complémentaire', exact=True).click()
     assert pg.url.endswith('#revision')
-    for kind, label in [('M', 'Commencer les 12 situations'), ('K', 'Commencer les 12 questions')]:
+    for kind, label in [('M', 'Commencer les 21 situations'), ('K', 'Commencer les 14 questions')]:
         pg.get_by_role('button', name=label).click()
         expected = {q['id'] for q in pack['questions'] if q['kind'] == kind}
         assert {row['id'] for row in active(pg)['items']} == expected
@@ -730,7 +755,7 @@ def revision_checks(browser, url):
     btn(pg, '#reviewCollection button[onclick="reviewMissed()"]')
     assert active(pg)['items'][0]['id'] == question
     ctx.close()
-    good('All 24 supplementary answer keys, dated attributions, programme and evidence links, eight tips, both 12-item series, resume, missed review, history and JSON backup')
+    good('All 35 supplementary answer keys, dated attributions, programme and evidence links, eight tips, both supplementary series, resume, missed review, history and JSON backup')
 
     # A network failure reading the catalogue must never discard stored progress.
     ctx = browser.new_context(service_workers='block')
@@ -809,7 +834,7 @@ def upgrade_from_v3(browser, folder, url, disconnect):
               return [response.ok,response.headers.get('Content-Type'),await (await response.blob()).slice(0,5).text()];
             }""")
             assert pdf_header == [True,'application/pdf','%PDF-'], pdf_header
-            pg.get_by_role('button',name='Commencer les 12 situations').click()
+            pg.get_by_role('button',name='Commencer les 21 situations').click()
             pg.locator('#quizbox .opt').first.click()
             new_state=state(pg)
             pg.reload();ready(pg)

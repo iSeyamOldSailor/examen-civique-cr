@@ -624,9 +624,9 @@ def official_parcours_checks(browser, url):
         pg.reload()
         ready(pg)
         assert active(pg)['index'] == 136 and active(pg)['answers'] == snapshot['answers']
+        box.locator('.parcours-navigation > summary').click()
         assert slider.input_value() == number.input_value() == '137'
         no_overflow(pg, 'parcours navigation')
-        box.locator('.parcours-navigation > summary').click()
         number.fill('2')
         number.press('Enter')
 

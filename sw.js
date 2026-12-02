@@ -1,7 +1,7 @@
 'use strict';
 
 // Change the release for every app-shell update. Progress uses a separate database.
-const RELEASE = '2026-12-01.1';
+const RELEASE = '2026-12-02.1';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'examen-civique-cr:' + ROOT.pathname + ':';
 const CACHE = PREFIX + RELEASE;

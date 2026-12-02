@@ -1,7 +1,7 @@
 {
   "schema": "examen-civique-cr.supplement",
   "versionSchema": 1,
-  "version": "2026-12-01.1",
+  "version": "2026-12-02.1",
   "lang": "fr-FR",
   "mention": "CR",
   "titre": "Révision complémentaire • Carte de résident",
@@ -388,6 +388,12 @@
       "organisme": "DGAFP",
       "titre": "Guide de la laïcité · cas pratique n° 9, page 52",
       "url": "https://www.fonction-publique.gouv.fr/files/files/publications/publications-dgafp/guide_laicite_dgafp.pdf#page=54",
+      "type": "source_institutionnelle"
+    },
+    "RET_OUTRAGE": {
+      "organisme": "Légifrance",
+      "titre": "Code pénal · article R. 645-15 · outrage au drapeau tricolore",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000022510542",
       "type": "source_institutionnelle"
     }
   },
@@ -1956,37 +1962,38 @@
       "kind": "K",
       "t": "V",
       "sub": "V.symboles",
-      "titre": "Drapeau et création artistique",
-      "p": "La dégradation du drapeau tricolore peut-elle être examinée différemment lorsqu’elle relève d’une véritable création artistique ?",
+      "titre": "Brûler le drapeau français",
+      "p": "Une personne brûle publiquement le drapeau français dans le seul but de l’outrager, dans des conditions de nature à troubler l’ordre public. Est-ce permis ?",
       "o": [
-        "Tout acte est automatiquement autorisé dès qu’on le nomme artistique.",
-        "Oui, la liberté de création est prise en compte et le juge peut apprécier la qualification d’œuvre de l’esprit.",
-        "Toute représentation artistique du drapeau est interdite.",
-        "Un accord écrit du public supprime toute responsabilité."
+        "Oui, dès qu’elle présente son geste comme une performance artistique.",
+        "Non, il s’agit d’une infraction punissable.",
+        "Oui, si elle a acheté elle-même le drapeau.",
+        "Oui, si les personnes présentes donnent leur accord."
       ],
       "a": 1,
-      "ex": "Le Conseil d’État a précisé la portée de l’article R. 645-15 en tenant compte de la liberté d’expression et de création artistique. Le juge pénal apprécie si l’acte peut être regardé comme une œuvre de l’esprit. Il ne suffit donc pas d’invoquer une performance. Les autres règles applicables restent à respecter.",
+      "ex": "L’article R. 645-15 du Code pénal sanctionne notamment la destruction ou la dégradation publique du drapeau tricolore commise dans l’intention de l’outrager et dans des conditions de nature à troubler l’ordre public. Le retour de candidat confirme que la réponse attendue à la question rapportée était « Non, c’est une infraction punissable », malgré une proposition évoquant une performance artistique. La jurisprudence protège la véritable création artistique et laisse au juge l’appréciation de l’œuvre de l’esprit. Invoquer simplement une performance ne constitue pas une autorisation générale.",
       "source": "revision_editoriale",
-      "sourceUrl": "https://www.conseil-etat.fr/fr/arianeweb/CE/analyse/2011-07-19/343430",
+      "sourceUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000022510542",
       "evidenceRef": "V.symboles",
       "specificRef": {
-        "title": "19 juillet 2011 · n° 343430 · création artistique",
-        "url": "https://www.conseil-etat.fr/fr/arianeweb/CE/analyse/2011-07-19/343430",
-        "summary": "Le Conseil d’État a précisé la portée de l’article R. 645-15 en tenant compte de la liberté d’expression et de création artistique. Le juge pénal apprécie si l’acte peut être regardé comme une œuvre de l’esprit. Il ne suffit donc pas d’invoquer une performance. Les autres règles applicables restent à respecter."
+        "title": "Code pénal · article R. 645-15 · outrage au drapeau tricolore",
+        "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000022510542",
+        "summary": "L’article R. 645-15 du Code pénal sanctionne notamment la destruction ou la dégradation publique du drapeau tricolore commise dans l’intention de l’outrager et dans des conditions de nature à troubler l’ordre public. Le retour de candidat confirme que la réponse attendue à la question rapportée était « Non, c’est une infraction punissable », malgré une proposition évoquant une performance artistique. La jurisprudence protège la véritable création artistique et laisse au juge l’appréciation de l’œuvre de l’esprit. Invoquer simplement une performance ne constitue pas une autorisation générale."
       },
       "preuves": [
+        "RET_OUTRAGE",
         "RET_DRAPEAU"
       ],
       "repereProgramme": {
         "code": "V.symboles",
-        "intitule": "Drapeau et création artistique",
-        "url": "https://www.conseil-etat.fr/fr/arianeweb/CE/analyse/2011-07-19/343430"
+        "intitule": "Respect du drapeau tricolore",
+        "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000022510542"
       },
       "observationsPubliques": [],
       "jours": [],
       "questionsLieesV3": [],
       "apport": "Adaptation pédagogique d’un souvenir anonyme de candidat.",
-      "piege": "Le souvenir mentionnait un drapeau brûlé et une proposition liée à l’art. Cette question explicite la nuance juridique sans prétendre reproduire l’énoncé exact.",
+      "piege": "Réponse attendue selon le retour de candidat : « Non, c’est une infraction punissable ». L’énoncé d’entraînement précise les conditions légales. La correction officielle détaillée de l’examen n’est pas publiée.",
       "enonceOfficiel": false,
       "examenBlanc": false,
       "usage": "revision_complementaire",
